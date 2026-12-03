@@ -43,3 +43,23 @@ if (matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObs
   }, { threshold: .12 });
   reveals.forEach(el => obs.observe(el));
 }
+
+// Antall påmeldinger per klasse – leses fra paameldinger.json (oppdateres manuelt)
+fetch('paameldinger.json', { cache: 'no-cache' })
+  .then(r => (r.ok ? r.json() : Promise.reject()))
+  .then(d => {
+    document.querySelectorAll('.klasse[data-klasse]').forEach(kort => {
+      const n = d[kort.dataset.klasse];
+      if (typeof n !== 'number') return;
+      const el = kort.querySelector('.klasse-antall');
+      el.querySelector('strong').textContent = n;
+      el.hidden = false;
+    });
+    if (d.oppdatert) {
+      const m = document.getElementById('antall-merknad');
+      const dato = new Date(d.oppdatert + 'T12:00:00').toLocaleDateString('nb-NO', { day: 'numeric', month: 'long' });
+      m.textContent = 'Antall påmeldinger per ' + dato + '.';
+      m.hidden = false;
+    }
+  })
+  .catch(() => {});

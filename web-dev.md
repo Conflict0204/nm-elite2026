@@ -4,7 +4,7 @@
 > Oppdater «Nåværende status» og legg til én linje i changelog ved slutt av hver session.
 
 ## 1. Prosjektet på én setning
-Enkel, self-hostet landingsside (én lang side med anker-navigasjon) for
+Enkel landingsside (én lang side med anker-navigasjon) for
 Norgesmesterskapet Elite i tennis 2026, innendørs. Statisk HTML/CSS/JS – ingen
 framework, ingen build-steg, ingen cookies (krav fra arrangør).
 
@@ -27,8 +27,8 @@ framework, ingen build-steg, ingen cookies (krav fra arrangør).
 | Stack | Rå HTML + CSS + litt JS (meny, scrollspy, reveal) | Ingen npm/build |
 | Fonts | Anton + Public Sans via Google Fonts | Setter ingen cookies – OK |
 | Kart | OpenStreetMap-embed | Ingen Google-cookies (krav) |
-| Hosting | nginx på egen server, serverer `public/` | Self-hosted-krav |
-| Domene/server | nm-elite2026.no (GoDaddy DNS) på hellutserver (nginx + Let's Encrypt) | Self-hosted-krav, se §10 |
+| Hosting | Cloudflare Workers (static assets), auto-deploy fra GitHub `main` | Flyttet fra homelab 2026-12-02 (Telenor-blokkering, siden må være oppe) |
+| Domene/DNS | nm-elite2026.no (registrert hos GoDaddy, DNS hos Cloudflare) | Se §10 |
 
 ## 4. Mappestruktur
     norgesmesterskap-tennis-2026/
@@ -78,19 +78,19 @@ framework, ingen build-steg, ingen cookies (krav fra arrangør).
 3. Kartkoordinater → OSM-embed (bbox i `figure.kart`)
 4. Sponsorlogos → filer i `public/img/`, bytte slots mot `<img>`
 5. Lokal test: `cd public && python3 -m http.server` → sjekk mobil + alle lenker
-6. Deploy: nginx-konfig i `deploy/`, domene, Let's Encrypt
+6. Deploy: `git push` til `main` (Cloudflare bygger og publiserer automatisk)
 
 ## 8. Konvensjoner
 - Alt innhold på norsk (bokmål)
 - TBA i siden: alltid `<span class="chip chip--tba">…</span>` + `<!-- BEKREFT: … -->`
 - Ingen cookies/trackere (krav fra arrangør). Google Fonts = OK (ingen cookies)
-- Deploy = rsync `public/` → server
+- Deploy = `git push` til `main` → Cloudflare Workers Builds (ikke rsync/deploy.sh lenger)
 
 ## 9. Changelog (én linje per session)
 - 2025-__-__: Oppstart. Konsept (one-pager) + mappestruktur + web-dev.md.
 - 2025-__-__: Innhold fra arrangør (session 2). Bygd index.html/styles.css/main.js
   med fullt designsystem. 12 åpne spørsmål i §6.
-- 2026-09-10: Designgjennomgang (session 3). Fikset CSS-syntaxfeil i .btn--ball:hover (manglende komma i rgba, ødela hover-skyggen). Omdøpt public.html/ → public/ for å matche mappestruktur (§4) og deploy-steget (§7). Vurdering: nåværende neubrutalist/tenniscore-design treffer 2026-trender godt — gjenstående arbeid er innholdsinnhenting (§6), ikke redesign. Videre utvikling anbefales fortsatt som statisk HTML/CSS/JS her, ikke i Claude Design (som ikke støtter self-hosted/no-cookie-kravet).
+- 2026-09-10: Designgjennomgang (session 3). Fikset CSS-syntaxfeil i .btn--ball:hover (manglende komma i rgba, ødela hover-skyggen). Omdøpt public.html/ → public/ for å matche mappestruktur (§4) og deploy-steget (§7). Vurdering: nåværende neubrutalist/tenniscore-design treffer 2026-trender godt — gjenstående arbeid er innholdsinnhenting (§6), ikke redesign. Videre utvikling anbefales fortsatt som statisk HTML/CSS/JS her, ikke i Claude Design (som ikke støtter no-cookie-kravet).
 - 2026-09-10: Fjernet "Dusj & omklæring"-kortet under #fasiliteter — garderobe er standard på innendørsarenaer og trengte ingen BEKREFT-placeholder. fas-grid gikk fra 5 til 4 kort i CSS.
 - 2026-09-10: Skrevet om intro-teksten i #om — fjernet feilaktig påstand om "sesongens prestisjefulleste turnering" (det er utendørs-NM som regnes som mest prestisjefylt; innendørs er fortsatt fullverdig NM). Ny vinkel: "årets siste sjanse til å kalle seg norgesmester". Måned bekreftet: desember 2026 — hero-chip endret fra "Dato annonseres" (TBA) til "Desember 2026" (ikke lenger TBA-stil, men eksakt dato gjenstår).
 - 2026-09-10: Eksakte datoer bekreftet: 7.–20. desember 2026. Satt i hero-chip og #om-teksten. ÅPENT: dette er en 14-dagersperiode, mens §5/#program fortsatt sier "spilles over tre dager" — uavklart om dette er en skrivefeil, eller om kamper/klasser er spredt utover perioden med finaler på slutten. Ikke rørt #program før dette er avklart med Ken.
@@ -113,14 +113,19 @@ framework, ingen build-steg, ingen cookies (krav fra arrangør).
 - 2026-11-01: Overnatting redusert til to kort (Home Hotel Grand + Hovdetun, grid 2 kolonner). Påmeldingsknappen har mørk tekst (var gul-på-gul). Lenker på lyse kort i mørke seksjoner er grønne (kontakt-kortet var gul-på-hvit).
 - 2026-11-02: Home Hotel Grand lagt inn som sponsor (første sponsorplass, tekstlenke til hotellet uten logo). Lenken er renset for sporingsparametere (utm/gad/gbraid) i tråd med no-tracking-kravet.
 
+- 2026-12-02: Flyttet hosting fra homelab (nginx på hellutserver) til Cloudflare. Kode i GitHub (Conflict0204/nm-elite2026), `wrangler.jsonc` med `assets.directory = ./public`, auto-deploy fra `main`. Nameservere flyttet fra GoDaddy til Cloudflare; gamle A/www/_domainconnect-records slettet; custom domains `nm-elite2026.no` og `www.nm-elite2026.no` koblet til Worker. Verifisert: https 200 på begge, ingen Set-Cookie. Self-hosted-kravet fjernet (var Kens egen øvelse, ikke arrangørkrav). Også siden forrige logg: sponsorgrid med 15 logoer (3 kolonner), Grand Hotel-logo i overnatting, favicon og kontrastfikser.
+
 ## 10. Drift / hosting
 - **URL:** https://nm-elite2026.no (www fungerer også)
-- **DNS (GoDaddy):** A `@` → offentlig IP (TTL 600), CNAME `www` → `nm-elite2026.no.`. Rør ikke NS/SOA.
-- **Server:** `ssh hellut@hellutserver` (via Tailscale). Ubuntu 26.04 LTS, nginx 1.28.
-- **Webroot:** `/var/www/nm-elite2026` (eid av hellut, lesbar for www-data)
-- **nginx:** `/etc/nginx/sites-available/nm-elite2026.no` (lenket i sites-enabled). `deploy/nm-elite2026.no.conf` er utgangspunktet; certbot la til HTTPS-blokken på serveren.
-- **Ruter (Telenor):** Avansert → Hjemmenett → Portåpninger (NAT): TCP 80 og 443 → 10.0.0.6. Serveren har statisk DHCP-reservasjon (10.0.0.6).
-- **Sertifikat:** Let's Encrypt, utløper 2027-01-13, automatisk fornyelse via certbot (dry-run OK). Sjekk: `sudo certbot renew --dry-run`.
-- **Deploy:** `./deploy/deploy.sh` fra Macen (rsync `public/` + chmod). Spør om passord til SSH-nøkkel er satt opp.
-- **Andre tjenester på serveren:** Nextcloud (snap) på port 8081/8444 — flyttet fra 80/443 og satt opp 2026-10-15; nås kun via Tailscale/LAN (http://100.124.247.109:8081), ikke videresendt fra ruteren. Wekan bruker 8080. Ikke bruk disse portene til noe annet.
-- **Åpent:** (1) Telenor-IP-en kan være dynamisk — hvis siden plutselig ikke svarer, sjekk at A-recorden fortsatt peker på ruterens WAN-IP. (2) SSH-nøkkel for passordløs deploy. (3) Nextcloud kjører kun på HTTP over Tailscale — ikke åpne 8081/8444 i ruteren.
+- **Hosting:** Cloudflare Workers (static assets). Prosjekt `nm-elite2026`, workers.dev-URL `nm-elite2026.ken-hellerud.workers.dev`. Konfig: `wrangler.jsonc` (`assets.directory: ./public`).
+- **Deploy:** `git push` til `main` i GitHub-repoet Conflict0204/nm-elite2026 → Cloudflare Workers Builds bygger og publiserer automatisk. Lokal test: `cd public && python3 -m http.server`.
+- **DNS:** Cloudflare (Full setup). Nameservere satt hos GoDaddy (registrar). Custom domains `nm-elite2026.no` og `www.nm-elite2026.no` håndteres av Worker-prosjektet (Settings → Domains). TXT `_dmarc` beholdt. Ikke legg tilbake A-record mot hjemmeserveren.
+- **HTTPS:** Automatisk sertifikat fra Cloudflare.
+- **Cookies:** Verifisert 2026-12-02: ingen Set-Cookie fra nm-elite2026.no. Sjekk på nytt hvis Cloudflare-funksjoner (bot-beskyttelse, analytics) skrus på.
+- **Gammelt oppsett (avviklet 2026-12-02):** nginx på hellutserver, `deploy/nm-elite2026.no.conf` og `deploy/deploy.sh` (rsync). Beholdt i repoet kun som referanse. Portåpninger 80/443 i Telenor-ruteren kan fjernes.
+- **Åpent:** Innholds-TBD (premiebeløp, reglement-lenke til tennis i stedet for padel, parkering, sponsorlenker).
+
+## 11. Påmeldingstellere (2026-12-03)
+- Hvert klassekort i #paamelding viser antall påmeldinger, lest fra `public/paameldinger.json` (nøkler: herresingle, damesingle, herredobbel, damedobbel, mixeddobbel + `oppdatert`-dato). Oppdateres manuelt og pushes.
+- Automatisk henting fra Tournament Software er IKKE bygget: robots.txt forbyr /tournament/ og /sport/, og det ligger en cookie-vegg foran. Krever tillatelse/feed fra NTF.
+- Påmeldingsfrist rettet til søndag 6. des 23.59 (offisiell frist i Tournament Software). Linjen «Uttrekk» (11. des) fjernet; «Trekning» står igjen.
